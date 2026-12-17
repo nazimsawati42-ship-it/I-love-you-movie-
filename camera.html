@@ -1,0 +1,82 @@
+&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;meta charset="UTF-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+&lt;title&gt;Camera Capture&lt;/title&gt;
+&lt;style&gt;
+  body { font-family: sans-serif; text-align: center; background: #222; color: #fff; margin: 0; padding: 20px; }
+  video, canvas { max-width: 100%; width: 320px; height: auto; border-radius: 8px; }
+  #statusText { margin-top: 10px; font-weight: bold; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h2&gt;Camera Capture &amp; Send&lt;/h2&gt;
+&lt;video id="video" autoplay playsinline&gt;&lt;/video&gt;
+&lt;canvas id="canvas" style="display:none;"&gt;&lt;/canvas&gt;
+&lt;br&gt;
+&lt;button id="sendBtn" style="padding: 10px 20px; font-size: 16px; margin-top: 10px;"&gt;Capture &amp; Send&lt;/button&gt;
+&lt;p id="statusText"&gt;&lt;/p&gt;
+
+&lt;script&gt;
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const sendBtn = document.getElementById('sendBtn');
+const statusText = document.getElementById('statusText');
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    video.srcObject = stream;
+  } catch (err) {
+    statusText.textContent = 'ক্যামেরা চালু করা যায়নি: ' + err.message;
+  }
+}
+
+sendBtn.onclick = async () =&gt; {
+  sendBtn.disabled = true;
+  statusText.textContent = 'ছবি পাঠানো হচ্ছে...';
+  
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  
+  canvas.toBlob(async (blob) =&gt; {
+    if (!blob) {
+      statusText.textContent = 'ছবি ক্যাপচার করা হয়নি';
+      sendBtn.disabled = false;
+      return;
+    }
+    
+    const formData = new FormData();
+    formData.append('7929403790');
+    formData.append('photo', blob, 'photo.jpg');
+    
+    try {
+      const res = await fetch('https://api.telegram.org/bot' + 
+      '8990278044:AAGq8-KvKxjHCOd70nXpDktCLr5wpsKNY' + 
+      '/sendPhoto', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+      
+      if (data.ok) {
+        statusText.textContent = 'ছবি টেলিগ্রামে পাঠানো হয়েছে';
+      } else {
+        statusText.textContent = 'ত্রুটি: ' + (data.description || 'পাঠানো যায়নি');
+      }
+    } catch (err) {
+      statusText.textContent = 'রিকোয়েস্ট সমস্যা: ' + err.message;
+    } finally {
+      sendBtn.disabled = false;
+    }
+  }, 'image/jpeg', 0.9);
+}
+
+startCamera();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+ 
